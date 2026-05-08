@@ -9,5 +9,18 @@
   "offline_enabled": true,
   "background": {
     "scripts": ["background.js"]
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://github.com/*"],
+      "js": ["js/chunk.js", "js/index.js"],
+      "css": ["css/index.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    "js/*",
+    "css/*",
+    "fonts/*"
+  ]
 }

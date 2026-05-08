@@ -3,44 +3,66 @@
 chrome.tabs.onUpdated.addListener(function (tabId, changeInfo, tab) {
     if (changeInfo.status !== "complete") return;
 
-    chrome.tabs.executeScript(tabId, {
-        code: 'var div = document.createElement("div");div.id = "app";document.getElementsByTagName("body")[0].append(div);',
-        runAt: 'document_start'
-    }, function (res) {
+    if (!tab.url || !tab.url.includes('github.com')) {
+        return;
+    }
 
+    chrome.tabs.executeScript(tabId, {
+        code: `
+            (function() {
+                var appDiv = document.getElementById('app');
+                if (!appDiv) {
+                    appDiv = document.createElement('div');
+                    appDiv.id = 'app';
+                    document.body.appendChild(appDiv);
+                }
+                appDiv.style.position = 'fixed';
+                appDiv.style.top = '0';
+                appDiv.style.left = '0';
+                appDiv.style.width = '100%';
+                appDiv.style.height = '100%';
+                appDiv.style.zIndex = '999999';
+                appDiv.style.background = 'transparent';
+            })();
+        `,
+        runAt: 'document_start'
+    }, function () {
         var cssFiles = [
             'css/index.css',
-            'css/chunk.css',
         ];
 
         var jsFiles = [
-            'js/index.js',
             'js/chunk.js',
+            'js/index.js',
         ];
 
-        eachTask([function (cb) {
-            return eachItem(cssFiles, inject('insertCSS'), cb);
-        }, function (cb) {
-            return eachItem(jsFiles, inject('executeScript'), cb);
-        }]);
+        eachTask([
+            function (cb) {
+                return eachItem(cssFiles, inject('insertCSS'), cb);
+            },
+            function (cb) {
+                return eachItem(jsFiles, inject('executeScript'), cb);
+            }
+        ]);
 
         function inject(fn) {
             return function (file, cb) {
-                console.log(file)
-                chrome.tabs[fn](tabId, {file: file, runAt: 'document_start'}, cb);
+                chrome.tabs[fn](tabId, { file: file, runAt: 'document_end' }, cb);
             };
         }
     });
 });
 
-
 function eachTask(tasks, done) {
     (function next() {
         var index = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 0;
-
-        if (index === tasks.length) done && done(); else tasks[index](function () {
-            return next(++index);
-        });
+        if (index === tasks.length) {
+            done && done();
+        } else {
+            tasks[index](function () {
+                return next(++index);
+            });
+        }
     })();
 }
 
